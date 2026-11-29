@@ -105,7 +105,6 @@
         p_tag: o.tag || null, p_id: null,
       }),
       one: async (id) => (await rpc("get_feed", { p_sort: "new", p_lang: null, p_limit: 1, p_offset: 0, p_reported: false, p_tag: null, p_id: id }))[0] || null,
-      today: async () => (await rpc("get_feed", { p_sort: "today", p_lang: null, p_limit: 1, p_offset: 0, p_reported: false, p_tag: null, p_id: null }))[0] || null,
       post: (body, lang, showName, tag) => rpc("create_chisme", { p_body: body, p_lang: lang, p_show_name: showName, p_tag: tag || null }),
       vote: (id, v) => rpc("cast_vote", { p_chisme: id, p_value: v }),
       report: (id) => rpc("report_chisme", { p_chisme: id, p_reason: null }),
@@ -184,11 +183,6 @@
         return wait(list.slice(o.offset, o.offset + PAGE).map((r) => ({ ...r })));
       },
       async one(id) { const r = rows.find((x) => x.id === id && (!x.hidden || me.is_admin)); return wait(r ? { ...r } : null); },
-      async today() {
-        const day = rows.filter((r) => !r.hidden && Date.now() - Date.parse(r.created_at) < 24 * H && r.score + r.reply_count >= 3)
-          .sort((a, b) => (b.score * 2 + b.reply_count) - (a.score * 2 + a.reply_count));
-        return wait(day[0] ? { ...day[0] } : null);
-      },
       async post(body, lang, showName, tag) {
         const code = precheck(body);
         if (code) throw new AppError(code);
@@ -272,6 +266,23 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 3200);
   }
+  const scene = () => window.OCScene || { burst() {} };
+
+  // In-page "are you sure?" (browser pop-ups are blocked in some app views)
+  function ask(message, okLabel) {
+    return new Promise((resolve) => {
+      const d = $("askDlg");
+      let answer = false;
+      $("askMsg").textContent = message;
+      $("askOk").textContent = okLabel || T().askOk;
+      $("askNo").textContent = T().askCancel;
+      $("askOk").onclick = () => { answer = true; d.close(); };
+      $("askNo").onclick = () => d.close();
+      d.onclose = () => resolve(answer);
+      d.showModal();
+    });
+  }
+
   const errText = (e) => T().errors[(e && e.code) || toCode(e)] || T().errors.generic;
 
   // ── Time ago ────────────────────────────────────────────────────────
@@ -292,6 +303,12 @@
     $("langBtn").textContent = ui === "es" ? "EN" : "ES";
     $("langBtn").setAttribute("aria-label", ui === "es" ? "Switch to English" : "Cambiar a español");
     $("tagline").textContent = t.tagline;
+    $("heroEyebrow").textContent = t.heroEyebrow;
+    $("ctaSpill").textContent = t.ctaSpill;
+    $("ctaRead").textContent = t.ctaRead;
+    $("scrollCue").textContent = t.scrollCue;
+    $("confessTitle").textContent = t.confessTitle;
+    $("feedTitle").textContent = t.feedTitle;
     $("bodyLabel").textContent = t.bodyLabel;
     $("body").placeholder = t.placeholder;
     $("postBtn").textContent = t.post;
@@ -508,10 +525,10 @@
       if (r.report_count > 0) meta.appendChild(el("span", "flag", t.reportsTag(r.report_count)));
       const entries = [];
       if (!r.is_mine) entries.push([t.report, () => replyAction(item, () => api.reportReply(r.id), t.reportedOk)]);
-      if (r.is_mine || state.me.is_admin) entries.push([t.del, () => { if (confirm(t.confirmDel)) replyAction(item, () => api.delReply(r.id), t.deleted); }, true]);
+      if (r.is_mine || state.me.is_admin) entries.push([t.del, async () => { if (await ask(t.confirmDel, t.del)) replyAction(item, () => api.delReply(r.id), t.deleted); }, true]);
       if (state.me.is_admin) {
         entries.push([r.hidden ? t.unhide : t.hide, () => replyAction(item, () => api.hideReply(r.id, !r.hidden), r.hidden ? t.unhiddenOk : t.hiddenOk)]);
-        if (!r.is_mine) entries.push([t.ban, () => { if (confirm(t.confirmBan)) replyAction(item, () => api.banReplyAuthor(r.id), t.banned); }, true]);
+        if (!r.is_mine) entries.push([t.ban, async () => { if (await ask(t.confirmBan, t.ban)) replyAction(item, () => api.banReplyAuthor(r.id), t.banned); }, true]);
       }
       meta.appendChild(menuFor(entries));
       m.appendChild(meta);
@@ -547,6 +564,7 @@
         await api.ensureSession();
         await api.reply(item.id, input.value, asMe ? asMe.checked : false);
         input.value = "";
+        scene().burst("hot");
         const node = th.closest(".bubble");
         await loadThread(item, node);
         const again = node.querySelector(".reply-form textarea");
@@ -624,6 +642,8 @@
     $("composer").hidden = single;
     $("feedTools").hidden = single;
     $("tagFilter").hidden = single;
+    document.body.classList.toggle("is-single", single);
+    window.dispatchEvent(new Event("scroll"));
     loadFeed(true);
   }
 
@@ -657,6 +677,7 @@
       await api.ensureSession();
       const r = await api.vote(item.id, value);
       Object.assign(item, r);
+      if (value !== 0) scene().burst(value === 1 ? "hot" : "iced");
       const idx = state.items.indexOf(item);
       const fresh = bubble(item, idx);
       node.replaceWith(fresh);
@@ -674,7 +695,7 @@
   }
 
   async function del(item) {
-    if (!confirm(T().confirmDel)) return;
+    if (!(await ask(T().confirmDel, T().del))) return;
     try { await api.del(item.id); toast(T().deleted); state.items = state.items.filter((x) => x !== item); paintFeed(); }
     catch (e) { toast(errText(e)); }
   }
@@ -685,7 +706,7 @@
   }
 
   async function ban(item) {
-    if (!confirm(T().confirmBan)) return;
+    if (!(await ask(T().confirmBan, T().ban))) return;
     try { await api.ban(item.id); toast(T().banned); loadFeed(true); }
     catch (e) { toast(errText(e)); }
   }
@@ -719,6 +740,7 @@
         await api.post(text, lang, $("showName").checked, state.postTag);
         body.value = ""; count.textContent = "0 / 1000";
         toast(T().posted);
+        scene().burst("spill");
         state.sort = "new"; store.set("oc_sort", "new");
         state.postTag = null; state.tag = null;
         paintText();
@@ -848,6 +870,20 @@
     if (store.get("oc_rules_seen", "") !== "1") { store.set("oc_rules_seen", "1"); setTimeout(openRules, 400); }
 
     $("backBtn").addEventListener("click", goAll);
+
+    // Intro buttons
+    $("ctaSpill").addEventListener("click", () => {
+      $("confess").scrollIntoView({ block: "start" });
+      setTimeout(() => $("body").focus({ preventScroll: true }), 450);
+    });
+    $("ctaRead").addEventListener("click", () => $("feedHead").scrollIntoView({ block: "start" }));
+    $("markLink").addEventListener("click", (e) => { e.preventDefault(); if (state.single != null) goAll(); else window.scrollTo(0, 0); });
+
+    // Header turns to glass once you scroll past the intro
+    const top = $("top");
+    const stick = () => top.classList.toggle("is-stuck", window.scrollY > ($("hero").offsetHeight || 0) * 0.6 || state.single != null);
+    window.addEventListener("scroll", stick, { passive: true });
+    stick();
     window.addEventListener("hashchange", route);
     refreshMe().then(route);
   }

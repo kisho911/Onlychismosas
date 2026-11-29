@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>OnlyChismosas</title>
   <meta name="description" content="Spill the tea. Suelta el chisme. Anonymous gossip, voted by tea cups.">
   <meta property="og:type" content="website">
@@ -14,79 +14,101 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="https://onlychismosas.com/og.png">
-  <meta name="theme-color" content="#f4cdd6">
+  <meta name="theme-color" content="#0c0610">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=1793080623">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,100;1,9..144,300..800,100&family=Bricolage+Grotesque:opsz,wght@12..96,400..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=1795000000">
 </head>
 <body>
-  <header class="top">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <header class="top" id="top">
     <div class="wrap top-row">
-      <h1 class="mark">OnlyChismosas</h1>
+      <a class="mark" href="#" id="markLink">Only<em>Chismosas</em></a>
       <div class="top-actions">
         <a class="pill" id="adminLink" href="admin.html" hidden>Admin</a>
         <button class="pill" id="langBtn" type="button" aria-label="Change language">EN</button>
         <button class="pill pill-strong" id="acctBtn" type="button"></button>
       </div>
     </div>
-    <p class="wrap tagline" id="tagline"></p>
   </header>
 
-  <main class="wrap">
+  <section class="hero" id="hero">
+    <div class="wrap hero-inner">
+      <p class="eyebrow" id="heroEyebrow"></p>
+      <h1 class="title"><span class="t1">Only</span><span class="t2">Chismosas</span></h1>
+      <p class="hero-line" id="tagline"></p>
+      <div class="hero-cta">
+        <button class="btn btn-glow" type="button" id="ctaSpill"></button>
+        <button class="btn btn-glass" type="button" id="ctaRead"></button>
+      </div>
+    </div>
+    <a class="scroll-cue" href="#confess" id="scrollCueLink"><span id="scrollCue"></span><i aria-hidden="true"></i></a>
+  </section>
+
+  <main class="wrap main">
     <div class="demo-note" id="demoNote" hidden></div>
 
-    <form class="composer" id="composer" novalidate>
-      <label class="sr-only" for="body" id="bodyLabel"></label>
-      <textarea id="body" maxlength="1000" rows="3" required></textarea>
-      <div class="composer-row">
-        <div class="seg" role="radiogroup" id="postLang">
-          <label><input type="radio" name="plang" value="es" checked><span>Español</span></label>
-          <label><input type="radio" name="plang" value="en"><span>English</span></label>
+    <section class="confess" id="confess" aria-labelledby="confessTitle">
+      <h2 class="sec-title" id="confessTitle"></h2>
+      <form class="composer glass" id="composer" novalidate>
+        <label class="sr-only" for="body" id="bodyLabel"></label>
+        <textarea id="body" maxlength="1000" rows="4" required></textarea>
+        <div class="composer-row">
+          <div class="seg" role="radiogroup" id="postLang">
+            <label><input type="radio" name="plang" value="es" checked><span>Español</span></label>
+            <label><input type="radio" name="plang" value="en"><span>English</span></label>
+          </div>
+          <span class="count" id="count">0 / 1000</span>
         </div>
-        <span class="count" id="count">0 / 1000</span>
-      </div>
-      <fieldset class="tag-pick">
-        <legend id="tagPickLbl"></legend>
-        <div class="chips" id="tagPick"></div>
-      </fieldset>
-      <label class="check" id="showNameRow" hidden><input type="checkbox" id="showName"> <span id="showNameText"></span></label>
-      <div class="composer-row">
-        <button type="button" class="link" id="rulesLink"></button>
-        <button type="submit" class="btn" id="postBtn"></button>
-      </div>
-      <p class="form-msg" id="postMsg" role="status"></p>
-    </form>
+        <fieldset class="tag-pick">
+          <legend id="tagPickLbl"></legend>
+          <div class="chips" id="tagPick"></div>
+        </fieldset>
+        <label class="check" id="showNameRow" hidden><input type="checkbox" id="showName"> <span id="showNameText"></span></label>
+        <div class="composer-row composer-foot">
+          <button type="button" class="link" id="rulesLink"></button>
+          <button type="submit" class="btn btn-glow" id="postBtn"></button>
+        </div>
+        <p class="form-msg" id="postMsg" role="status"></p>
+      </form>
+    </section>
 
     <div class="single-bar" id="singleBar" hidden>
       <button type="button" class="pill" id="backBtn"></button>
     </div>
 
-    <nav class="feed-tools" aria-label="Feed" id="feedTools">
-      <div class="tabs" role="tablist" id="sortTabs">
-        <button role="tab" data-sort="hot"></button>
-        <button role="tab" data-sort="new"></button>
-        <button role="tab" data-sort="top"></button>
-        <button role="tab" data-sort="reported" id="reportedTab" hidden></button>
-      </div>
-      <div class="seg seg-small" id="langFilter">
-        <label><input type="radio" name="flang" value="all" checked><span id="allLbl"></span></label>
-        <label><input type="radio" name="flang" value="es"><span>ES</span></label>
-        <label><input type="radio" name="flang" value="en"><span>EN</span></label>
-      </div>
-    </nav>
+    <div class="feed-head" id="feedHead">
+      <h2 class="sec-title" id="feedTitle"></h2>
+      <nav class="feed-tools" aria-label="Feed" id="feedTools">
+        <div class="tabs" role="tablist" id="sortTabs">
+          <button role="tab" data-sort="hot"></button>
+          <button role="tab" data-sort="new"></button>
+          <button role="tab" data-sort="top"></button>
+          <button role="tab" data-sort="reported" id="reportedTab" hidden></button>
+        </div>
+        <div class="seg seg-small" id="langFilter">
+          <label><input type="radio" name="flang" value="all" checked><span id="allLbl"></span></label>
+          <label><input type="radio" name="flang" value="es"><span>ES</span></label>
+          <label><input type="radio" name="flang" value="en"><span>EN</span></label>
+        </div>
+      </nav>
+    </div>
 
     <div class="chips chips-scroll" id="tagFilter" role="radiogroup" aria-label="Topics"></div>
 
     <section class="feed" id="feed" aria-live="polite"></section>
     <div class="feed-end">
-      <button class="btn btn-ghost" id="moreBtn" hidden></button>
+      <button class="btn btn-glass" id="moreBtn" hidden></button>
       <p class="empty" id="emptyMsg" hidden></p>
     </div>
   </main>
 
   <footer class="foot wrap">
+    <p class="foot-mark">Only<em>Chismosas</em></p>
     <button class="link" id="rulesLink2"></button>
     <p id="footNote"></p>
   </footer>
@@ -105,8 +127,19 @@
       <button class="x" value="close" aria-label="Close">×</button>
       <h2 id="rulesTitle"></h2>
       <ul class="rules" id="rulesList"></ul>
-      <button class="btn" value="close" id="rulesOk" autofocus></button>
+      <button class="btn btn-glow" value="close" id="rulesOk" autofocus></button>
     </form>
+  </dialog>
+
+  <!-- Are you sure? -->
+  <dialog id="askDlg">
+    <div class="dlg">
+      <p class="ask-msg" id="askMsg"></p>
+      <div class="ask-row">
+        <button class="btn btn-glass" type="button" id="askNo"></button>
+        <button class="btn btn-danger" type="button" id="askOk"></button>
+      </div>
+    </div>
   </dialog>
 
   <!-- Human check -->
@@ -119,9 +152,11 @@
 
   <div class="toast" id="toast" role="status" hidden></div>
 
-  <script src="config.js?v=1793080623"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="config.js?v=1795000000"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="i18n.js?v=1793080623"></script>
-  <script src="app.js?v=1793080623"></script>
+  <script src="i18n.js?v=1795000000"></script>
+  <script src="scene.js?v=1795000000"></script>
+  <script src="app.js?v=1795000000"></script>
 </body>
 </html>
